@@ -37,7 +37,8 @@ Deployed copy: https://wewinjps.github.io/draftroom/
 - Vanilla JavaScript, HTML and CSS — no framework, no dependencies, so a coach can open it from a USB stick or a phone on the team bus.
 - Data model: `series` → `games[]` → `picks`/`bans` per side, plus a separate `scout[]` list. Derived values (score, locked champions, presence, win rate) are computed on render, never stored twice.
 - The draft board only allows one champion per role per side, and blocks any champion already used in the series while fearless is on.
-- Development used **JetBrains Junie** (see `.junie/guidelines.md`) for the scouting aggregation and the plan generator, with every change reviewed before merging.
+- `.junie/guidelines.md` records the project rules for an AI coding agent (vanilla JS only, no invented scouting numbers, pure functions for the parser).
+- `node tests/parse.test.js` covers the parser, the fearless lock set and the ban ordering.
 
 ## Tests
 
