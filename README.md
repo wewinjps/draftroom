@@ -4,6 +4,8 @@ A coach-first draft and scouting workspace for League of Legends. Runs entirely 
 
 Built for the **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026**, Category 2 (LoL: Macro Scouting & Draft Management System).
 
+![Draft board](docs/draft.png)
+
 ## Why it exists
 
 A coach's week is split between three jobs that live in three places: a scouting document, a draft spreadsheet, and a notes app. DraftRoom puts them in one screen so the draft happens with the scouting in front of you:
@@ -11,6 +13,8 @@ A coach's week is split between three jobs that live in three places: a scouting
 1. **Scouting** — paste the opponent's recent games, get their ban priority and each player's champion pool.
 2. **Draft** — a real draft board with five roles per side, bans, a pick clock, and **fearless draft** tracking across the series.
 3. **Brief** — a one-page scouting brief for the team, printable or copyable as Markdown.
+
+![Scouting](docs/scouting.png)
 
 ## Features
 
