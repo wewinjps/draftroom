@@ -8,6 +8,7 @@ Built for the **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026** — Categor
 Scouting & Draft Management System).
 
 **Live app:** https://wewinjps.github.io/draftroom/
+**Demo video (87s):** https://youtu.be/zBDOpdkzfTQ
 **Data:** 738 games · 290 matches · 51 teams · 2026-01-24 → 2026-10-16 (Leaguepedia)
 
 ![Draft board](docs/draft.png)
