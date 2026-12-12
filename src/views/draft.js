@@ -247,8 +247,16 @@ export function mountDraft(root, store) {
     if (e.key === '/' && !typing) { e.preventDefault(); refs.search.focus(); return; }
     if (e.key === 'Escape' && document.activeElement === refs.search) { refs.search.blur(); return; }
     if (e.key === 'Enter' && typing) {
-      const first = refs.pool.querySelector('.champ:not(.locked):not(.taken)');
-      if (first) { store.apply(first.dataset.champ); refs.search.value = ''; store.setSearch(''); renderPool(); }
+      const q = refs.search.value.trim().toLowerCase();
+      const all = [...refs.pool.querySelectorAll('.champ:not(.locked):not(.taken)')];
+      const exact = all.find((c) => c.dataset.champ.toLowerCase() === q);
+      const pick = exact || all[0];
+      if (pick) {
+        store.apply(pick.dataset.champ);
+        refs.search.value = '';
+        store.setSearch('');
+        renderPool();
+      }
       return;
     }
     if (e.key === 'Backspace' && !typing) { e.preventDefault(); store.undo(); }

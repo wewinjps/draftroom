@@ -1,69 +1,117 @@
 # DraftRoom
 
-A coach-first draft and scouting workspace for League of Legends. Runs entirely in the browser — no account, no server, no data leaving the machine.
+**A Fearless-draft war room for League of Legends coaches.** Run the series, watch the champion
+pool shrink game by game, and scout the opponent from real 2026 pro match records — in one screen,
+with every number carrying its sample size.
 
-Built for the **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026**, Category 2 (LoL: Macro Scouting & Draft Management System).
+Built for the **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026** — Category 2 (LoL: Macro
+Scouting & Draft Management System).
+
+**Live app:** https://wewinjps.github.io/draftroom/
+**Data:** 738 games · 290 matches · 51 teams · 2026-01-24 → 2026-10-16 (Leaguepedia)
 
 ![Draft board](docs/draft.png)
 
-## Why it exists
+## The problem
 
-A coach's week is split between three jobs that live in three places: a scouting document, a draft spreadsheet, and a notes app. DraftRoom puts them in one screen so the draft happens with the scouting in front of you:
+Fearless Draft turned draft preparation into series preparation. In the 2026 rulebook a champion
+picked in any game of a match is gone for the rest of that match, for both teams
+(LEC 2026 Rulebook v3.1 §6.9.1). We measured what that costs: across 738 real games, the average
+series reaches game 3 with **30 champions already locked** and game 5 with **50**.
 
-1. **Scouting** — paste the opponent's recent games, get their ban priority and each player's champion pool.
-2. **Draft** — a real draft board with five roles per side, bans, a pick clock, and **fearless draft** tracking across the series.
-3. **Brief** — a one-page scouting brief for the team, printable or copyable as Markdown.
+A coach therefore needs three things on one screen, and usually has them in three places:
 
-![Scouting](docs/scouting.png)
+1. **What the opponent does** — bans they spend, first-pick signatures, role pools, how their picks
+   change once Fearless takes their comfort champions away.
+2. **What the pool allows** — who is left, what is already gone, and what their game-3 list will look
+   like before the series starts.
+3. **A one-page brief** the players can take into the room.
 
-## Features
+DraftRoom is those three things, driven by one dataset.
 
-- **Fearless draft**: champions picked or banned in an earlier game of the series are locked in the next game. Toggle it off for a normal draft.
-- **Series score** for Bo1/Bo3/Bo5 with side swap between games.
-- **Scouting import**: `team,player,role,champion,result,side,date` rows; computes presence, win rate and a "must answer / contested / low priority" read per champion.
-- **Champion pools** per player, with games and win rate.
-- **Objective plan** generated from the win condition (early / mid / late) and the priority lane.
-- **Local persistence**: the series survives a refresh; Reset clears it.
+## What it does
+
+| View | What you get |
+|---|---|
+| **Draft board** | The real pro draft order (bans ABABAB · picks ABBAAB · bans BABA · picks BAAB), both sides, five bans per team, Fearless locks carried across games, live pool of what is still available, and a searchable champion list annotated with how *this opponent* uses each champion. |
+| **Opponent scout** | Ban priority, what opponents ban against them, role-by-role pools, game-1 vs game-3+ pick lists, head-to-head record with the actual picks, and a talk track where every sentence cites its sample. |
+| **Pool & model** | Measured Fearless depletion per game, the champion meta table for the whole sample, and the projection model with its cross-validated numbers and calibration — plus what the draft data *cannot* predict. |
+| **Prep sheet** | The printable brief: snapshot, ban plan, role pools, Fearless plan, talking points, draft-day checklist. |
+
+![Opponent scout](docs/scouting.png)
+
+## What is real, and what is not
+
+This is the part most scouting tools fudge, so it is explicit here.
+
+- **Every number is computed from the dataset in this repository.** No estimates, no placeholders.
+  `data/dataset.json` and `data/games.json` are produced by `data-pipeline/build_dataset.py` from
+  Leaguepedia records pulled by the two fetch scripts.
+- **Sample size travels with the number.** Each table header shows `n=…`; the champion pool shows
+  pick rates over the same 738 games.
+- **The projection is a team-strength baseline, and the app says so.** A logistic regression on team
+  season win rate reaches AUC 0.738 (5-fold CV, folds split by match). Draft-only features reach
+  AUC 0.447 on the same games — no better than a coin flip. So the percentage is labelled as a
+  baseline, draft signals are shown as descriptive edges, and the diagnostic is printed in the UI
+  rather than hidden.
+- **Fearless rules are cited, not invented.** §6.9.1 (lock rule) and §7.8.6 (draft order) of the LEC
+  2026 Rulebook, referenced at the top of `src/rules.js`.
 
 ## Run it
 
-No build step. Open `index.html`, or serve the folder:
+No build step, no framework, no account. The app is static files plus two JSON documents.
 
 ```bash
+git clone https://github.com/wewinjps/draftroom.git
+cd draftroom
 python3 -m http.server 8080
-# then open http://localhost:8080
+# open http://localhost:8080
 ```
 
-Deployed copy: https://wewinjps.github.io/draftroom/
+Rebuild the dataset (network access to Leaguepedia's Cargo API required):
 
-## How it was built
-
-- Vanilla JavaScript, HTML and CSS — no framework, no dependencies, so a coach can open it from a USB stick or a phone on the team bus.
-- Data model: `series` → `games[]` → `picks`/`bans` per side, plus a separate `scout[]` list. Derived values (score, locked champions, presence, win rate) are computed on render, never stored twice.
-- The draft board only allows one champion per role per side, and blocks any champion already used in the series while fearless is on.
-- `.junie/guidelines.md` records the project rules for an AI coding agent (vanilla JS only, no invented scouting numbers, pure functions for the parser).
-- `node tests/parse.test.js` covers the parser, the fearless lock set and the ban ordering.
+```bash
+cd data-pipeline
+python3 fetch_leaguepedia.py     # Cloud9 history (2026 rows are used)
+python3 fetch_opponents.py       # 2026 games for their opponents
+python3 build_dataset.py         # writes ../data/dataset.json + ../data/games.json
+```
 
 ## Tests
 
 ```bash
-node tests/parse.test.js
+node --test tests/logic.test.mjs
 ```
 
-Covers the scouting parser (valid rows, header line, short rows, result normalisation) and the fearless lock calculation.
+Five tests over the pure logic: draft order shape, side perspective, Fearless lock accumulation,
+team indexing, and the baseline model's neutral case. The suite was written by JetBrains Junie
+during the build — see [TOOLING.md](TOOLING.md). The legacy parser test is at `tests/parse.test.js`.
 
-## Files
+## How it fits together
 
 ```
-index.html      layout and sections
-styles.css      design system, print styles
-app.js          draft, scouting, plan, brief
-tests/          parser and fearless tests
-.junie/         JetBrains Junie guidelines used while developing
+data-pipeline/     fetch (Leaguepedia Cargo API) → build_dataset.py → data/*.json
+src/rules.js       draft order + Fearless locks (cites the rulebook)
+src/store.js       series state, persistence, URL parameters (?our=Cloud9&opp=Team%20Liquid&bo=5)
+src/analytics.js   team profiles, head-to-head, champion intel, talking points
+src/model.js       team baseline + draft edges (kept separate on purpose)
+src/views/         draft board · scout · pool & model · prep sheet
 ```
+
+## Limits and next steps
+
+- The sample is 2026 LCS/LCK/LEC plus Cloud9's international games. A production build would pull the
+  current split daily and cache it per patch.
+- No player-level identity in the data yet, so role pools are champion-based, not player-based. GRID
+  telemetry would add player attribution and, for Category 1, map coordinates.
+- Ban order is not in the source records, so the tool never claims "they open on X" — only frequency.
+- Everything runs client-side; a coach's own notes could be layered on top without a server.
 
 ## Legal
 
-Not endorsed by Riot Games. Champion names are used as plain text data for a coaching tool; the project contains no Riot artwork, logos or game assets. Riot Games and League of Legends are trademarks of Riot Games, Inc.
+Not endorsed by Riot Games. Champion names are used as plain-text data identifiers for a
+non-commercial coaching tool; the project bundles no Riot artwork, logos, or game assets.
+Riot Games and League of Legends are trademarks of Riot Games, Inc. Match records come from
+Leaguepedia under CC BY-SA 3.0 — see [NOTICE.md](NOTICE.md).
 
-MIT licensed — see `LICENSE`.
+MIT licensed — see [LICENSE](LICENSE).
