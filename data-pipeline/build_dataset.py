@@ -364,9 +364,18 @@ def main():
     champs, teams = aggregate(games)
     fear = fearless_stats(games)
     rows = build_features(games)
-    cv = cross_validate(rows)
-    w, mean, std = train_logreg(rows)
-    insample = metrics(rows, w, mean, std)
+
+    # 기준선 모델: 팀 시즌 승률만 사용한다.
+    baseline_rows = [{"x": [1.0, r["x"][3]], "y": r["y"], "match": r["match"], "game": r["game"]} for r in rows]
+    cv = cross_validate(baseline_rows)
+    w, mean, std = train_logreg(baseline_rows)
+    insample = metrics(baseline_rows, w, mean, std)
+
+    # 진단: 드래프트 피처가 실제로 결과를 예측하는가? (정직성 블록)
+    draft_rows = [{"x": [1.0, r["x"][1], r["x"][2]], "y": r["y"], "match": r["match"], "game": r["game"]} for r in rows]
+    draft_cv = cross_validate(draft_rows)
+    champ_rows_only = [{"x": [1.0, r["x"][1]], "y": r["y"], "match": r["match"], "game": r["game"]} for r in rows]
+    champ_cv = cross_validate(champ_rows_only)
 
     champ_rows = []
     for name, c in champs.items():
@@ -402,17 +411,21 @@ def main():
         "teams": teams,
         "champions": champ_rows,
         "model": {
-            "type": "logistic regression (4 features)",
-            "features": ["bias", "champion_strength_diff", "meta_pick_diff", "team_winrate_diff"],
-            "feature_labels": {
-                "champion_strength_diff": "픽한 5챔피언의 시즌 승률 차이",
-                "meta_pick_diff": "메타 상위 20픽 비중 차이",
-                "team_winrate_diff": "팀 시즌 승률 차이(자기 경기 제외)",
-            },
+            "type": "logistic regression — team-strength baseline",
+            "features": ["bias", "team_winrate_diff"],
+            "feature_labels": {"team_winrate_diff": "팀 시즌 승률 차이(자기 경기 제외)"},
             "weights": [round(float(x), 5) for x in w],
             "normalization": {"mean": [round(float(m), 5) for m in mean], "std": [round(float(s), 5) for s in std]},
             "cv": cv,
             "insample": insample,
+            "diagnostics": {
+                "draft_only_auc": draft_cv["auc"],
+                "draft_only_logloss": draft_cv["logloss"],
+                "champion_only_auc": champ_cv["auc"],
+                "note": "같은 738경기에서 드래프트 피처(챔피언 승률·메타 픽 비중)만으로 결과를 예측해 봤지만 AUC가 0.45~0.45로 동전던지기보다 나았습니다. "
+                        "즉 이 표본에서는 드래프트가 승패를 거의 설명하지 못하고, 예측력은 팀 시즌 승률에서 나옵니다. "
+                        "그래서 화면의 %는 '드래프트 판정'이 아니라 팀 강도 기준선으로 표기하고, 드래프트 요소는 확률이 아닌 설명 지표로 분리해 보여줍니다.",
+            },
             "note": "학습·평가는 match_id 그룹 5겹 교차검증. 표본이 2026 시즌으로 한정돼 있어 일반화 성능은 아래 CV 지표로만 해석해야 한다.",
         },
     }

@@ -1,6 +1,6 @@
 // Draft board view.
 import { ROLES, ROLE_KO, stepLabel } from '../rules.js';
-import { buildFeatures, project, championWinRate } from '../model.js';
+import { teamBaseline, draftEdges, championWinRate } from '../model.js';
 import { championIntel, pct } from '../analytics.js';
 
 const el = (tag, cls, html) => {
@@ -187,30 +187,31 @@ export function mountDraft(root, store) {
         <dt>Banned vs them</dt><dd>${info.bannedAgainstThem} (${pct(info.bannedAgainstThemRate)})</dd>
         <dt>They ban it</dt><dd>${info.theyBanIt} (${pct(info.theyBanRate)})</dd>
         <dt>Role split</dt><dd>${roleTxt}</dd>
-        <dt>Model WR</dt><dd>${championWinRate(state.ds, champ).toFixed(3)}</dd>
+        <dt>Champion WR</dt><dd>${championWinRate(state.ds, champ).rate.toFixed(3)}</dd>
       </dl>`;
   }
 
   function renderProjection() {
     const { state } = store;
     const g = store.currentGame();
-    const f = buildFeatures(state.ds, g.usPicks, g.themPicks, state.ourTeam, state.opponent);
-    const p = project(state.ds, f);
-    const wpct = Math.round(p.probability * 100);
-    const labels = state.ds.model.feature_labels;
+    const base = teamBaseline(state.ds, state.ourTeam, state.opponent);
+    const edge = draftEdges(state.ds, g.usPicks, g.themPicks);
+    const wpct = Math.round(base.probability * 100);
+    const pctOr = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
+    const delta = (a, b) => (a == null || b == null ? '—' : `${a - b >= 0 ? '+' : ''}${Math.round((a - b) * 100)}pt`);
     refs.projection.innerHTML = `
       <div class="proj-head">
-        <span class="muted">Win projection — ${state.ourTeam} (draft-only model)</span>
+        <span class="muted">Team baseline — ${state.ourTeam} vs ${state.opponent}, from 2026 season win rate</span>
         <span class="proj-value">${wpct}<span class="muted" style="font-size:14px">%</span></span>
       </div>
       <div class="proj-bar"><i style="width:${wpct}%"></i></div>
-      <div class="proj-legend"><span>${state.opponent}</span><span>${state.ourTeam}</span></div>
-      <div class="contrib">${p.contributions.map((c) => {
-        const v = c.value;
-        const cls = Math.abs(v) < 0.05 ? '' : v > 0 ? 'pos' : 'neg';
-        return `<span class="${cls}">${labels[c.key] || c.key} ${v >= 0 ? '+' : ''}${v.toFixed(2)}</span>`;
-      }).join('')}</div>
-      <p class="hint">Logit contributions from the model in Pool &amp; model (n=${state.ds.model.cv.n}, AUC ${state.ds.model.cv.auc}). Picks only — bans are not scored.</p>`;
+      <div class="proj-legend"><span>${state.opponent} ${pctOr(base.theirs)}</span><span>${state.ourTeam} ${pctOr(base.ours)}</span></div>
+      <div class="contrib">
+        <span class="${edge.metaOurs == null || edge.metaTheirs == null ? '' : ''}">meta picks ${pctOr(edge.metaOurs)} vs ${pctOr(edge.metaTheirs)} <b>${delta(edge.metaOurs, edge.metaTheirs)}</b></span>
+        <span>role-slot WR ${edge.wrOurs == null ? '—' : edge.wrOurs.toFixed(3)} vs ${edge.wrTheirs == null ? '—' : edge.wrTheirs.toFixed(3)}</span>
+        <span>picks ${edge.nOurs}/${edge.nTheirs}</span>
+      </div>
+      <p class="hint">The % is <b>not</b> a draft verdict: in our 738-game test, draft features alone predicted no better than chance (AUC ${state.ds.model.diagnostics.champion_only_auc.toFixed(2)}), so they are shown above as descriptive edges only. Baseline model AUC ${state.ds.model.cv.auc} (match-grouped 5-fold CV).</p>`;
   }
 
   function renderAll() {

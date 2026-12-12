@@ -21,7 +21,7 @@ export function createStore(loadDataset, loadLedger) {
     state.ledger = ledgerDoc.games;
     state.teams = indexTeams(state.ledger);   // Map-based profiles used by the scout/prep views
     state.champByName = new Map(ds.champions.map((c) => [c.name, c]));
-    state.topMeta = new Set(ds.champions.slice()
+    ds.topMeta = state.topMeta = new Set(ds.champions.slice()
       .sort((a, b) => b.picks - a.picks).slice(0, 20).map((c) => c.name));
     const teamNames = Object.keys(ds.teams).sort((a, b) => ds.teams[b].games - ds.teams[a].games);
     state.teamNames = teamNames;

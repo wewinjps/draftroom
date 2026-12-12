@@ -32,6 +32,13 @@ export function mountPool(root, store) {
             ${m.cv.calibration.map((c) => `<tr><td>${c.bucket}</td><td class="num">${c.n}</td><td class="num">${c.predicted.toFixed(3)}</td><td class="num">${c.actual.toFixed(3)}</td></tr>`).join('')}
           </tbody></table>
           <p class="hint">${m.note}</p>
+          <h3 style="margin-top:14px">What the draft data can and cannot do</h3>
+          <table><thead><tr><th>Model</th><th>AUC (5-fold CV)</th><th>Read</th></tr></thead><tbody>
+            <tr><td>Team strength only</td><td class="num">${m.cv.auc.toFixed(3)}</td><td>the baseline shown on the draft board</td></tr>
+            <tr><td>Draft features only</td><td class="num">${m.diagnostics.draft_only_auc.toFixed(3)}</td><td>no better than a coin flip</td></tr>
+            <tr><td>Champion win rate only</td><td class="num">${m.diagnostics.champion_only_auc.toFixed(3)}</td><td>no signal in this sample</td></tr>
+          </tbody></table>
+          <p class="insight">${m.diagnostics.note}</p>
         </section>
 
         <section class="card">

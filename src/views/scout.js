@@ -54,7 +54,7 @@ export function mountScout(root, store) {
           </div>
         </div>
         <div class="kpis">
-          ${kpi('Games', n, `${t.matches} matches`)}
+          ${kpi('Games', n, `${t.matches.size} matches`)}
           ${kpi('Win rate', pct(winRate), `${t.wins}W ${n - t.wins}L`)}
           ${kpi('Blue / Red', `${t.sides.blue || 0} / ${t.sides.red || 0}`, 'side split')}
           ${kpi('First-pick pool', first.length ? first[0].name : '—', first.length ? `${first[0].count}× (${pct(first[0].count / n)})` : '')}
@@ -69,7 +69,7 @@ export function mountScout(root, store) {
           ${table(banTop, [
     { label: 'Champion', render: (r) => r.name },
     { label: 'Times', num: true, render: (r) => r.count },
-    { label: 'Share', num: true, render: (r) => pct(r.count / n) },
+    { label: 'Of their games', num: true, render: (r) => pct(r.count / n) },
   ], n)}
         </section>
 
@@ -78,7 +78,7 @@ export function mountScout(root, store) {
           ${table(takenTop, [
     { label: 'Champion', render: (r) => r.name },
     { label: 'Times', num: true, render: (r) => r.count },
-    { label: 'Share', num: true, render: (r) => pct(r.count / n) },
+    { label: 'Of their games', num: true, render: (r) => pct(r.count / n) },
   ], n)}
           <p class="hint">A champion banned against them this often is usually the pick they would take if you left it up.</p>
         </section>
