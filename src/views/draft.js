@@ -268,5 +268,5 @@ export function mountDraft(root, store) {
     renderAll();
   });
 
-  return { renderAll };
+  return { render: renderAll, renderAll };
 }
