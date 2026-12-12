@@ -1,176 +1,111 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>DraftRoom — League draft &amp; scouting workspace for coaches</title>
-<meta name="description" content="A coach-first draft room: fearless draft tracking, opponent scouting from match history, objective plan and a printable one-page brief." />
+<title>DraftRoom — Fearless draft war room</title>
+<meta name="description" content="A Fearless-draft command center for League of Legends coaches: run the series, track the shrinking champion pool, and scout the opponent from real 2026 pro match data." />
+<link rel="icon" href="favicon.svg" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand"><b>DraftRoom</b><span>scout · draft · brief</span></div>
-    <div class="spacer"></div>
-    <div class="tabs" role="tablist" aria-label="Sections">
-      <button class="tab" role="tab" aria-selected="true" data-view="draft">Draft</button>
-      <button class="tab" role="tab" aria-selected="false" data-view="scout">Scouting</button>
-      <button class="tab" role="tab" aria-selected="false" data-view="plan">Game plan</button>
-      <button class="tab" role="tab" aria-selected="false" data-view="brief">Brief</button>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 22V10h4.6c2.4 0 3.9 1.5 3.9 3.7 0 2.2-1.5 3.7-3.9 3.7H12V22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="22.5" cy="21.5" r="2" fill="currentColor"/></svg>
+    <div>
+      <strong>DraftRoom</strong>
+      <span class="tag">Fearless draft war room</span>
     </div>
-    <button class="btn small ghost no-print" id="resetBtn" title="Clear all local data">Reset</button>
-  </header>
+  </div>
+  <nav class="tabs" aria-label="Views">
+    <button class="tab is-active" data-view="draft">Draft board</button>
+    <button class="tab" data-view="scout">Opponent scout</button>
+    <button class="tab" data-view="pool">Pool &amp; model</button>
+    <button class="tab" data-view="prep">Prep sheet</button>
+  </nav>
+  <div class="dataset" id="datasetBadge" title="Dataset facts">—</div>
+</header>
 
+<div class="setupbar">
+  <label class="field">
+    <span>Our team</span>
+    <select id="ourTeam"></select>
+  </label>
+  <label class="field">
+    <span>Opponent</span>
+    <select id="opponent"></select>
+  </label>
+  <label class="field">
+    <span>Series</span>
+    <select id="bestOf"><option value="3">Best of 3</option><option value="5">Best of 5</option></select>
+  </label>
+  <label class="field">
+    <span>Our side (this game)</span>
+    <select id="side"><option value="blue">Blue</option><option value="red">Red</option></select>
+  </label>
+  <div class="setup-spacer"></div>
+  <button class="btn" id="resetDraft" title="Clear the current game">Reset game</button>
+  <button class="btn btn-primary" id="finishGame">Commit game result →</button>
+</div>
+
+<main>
   <!-- DRAFT -->
-  <section data-view="draft" style="padding-top:18px">
-    <div class="grid two">
-      <div class="panel">
-        <div class="series-bar">
-          <span class="pill">Series <strong id="scoreLine">0 – 0</strong></span>
-          <span class="pill" id="formatPill">Bo3</span>
-          <span class="pill" id="fearlessPill">Fearless: on</span>
-          <span class="pill blue">Blue <strong id="blueName">—</strong></span>
-          <span class="pill red">Red <strong id="redName">—</strong></span>
-          <div class="spacer"></div>
-          <span class="timer" id="timer">30</span>
-          <button class="btn small" id="timerBtn">Start</button>
-        </div>
-        <div class="board">
-          <div class="side blue" id="blueSide">
-            <h3>Blue side — picks</h3>
-            <div class="slots" id="blueSlots"></div>
-            <h3>Bans</h3>
-            <div class="bans" id="blueBans"></div>
-          </div>
-          <div class="side red" id="redSide">
-            <h3>Red side — picks</h3>
-            <div class="slots" id="redSlots"></div>
-            <h3>Bans</h3>
-            <div class="bans" id="redBans"></div>
-          </div>
-        </div>
-        <div class="body" style="border-top:1px solid var(--line); display:flex; gap:10px; flex-wrap:wrap; align-items:center">
-          <button class="btn primary small" id="nextGame">Save game &amp; start next</button>
-          <button class="btn small" id="undoPick">Undo last</button>
-          <span class="note" id="draftNote">Pick a slot to open the champion list.</span>
-        </div>
-      </div>
+  <section class="view is-active" id="view-draft">
+    <div class="series-strip" id="seriesStrip"></div>
+    <div class="draft-layout">
+      <aside class="panel locks">
+        <h2>Fearless locks</h2>
+        <p class="hint" id="lockHint">Champions picked in an earlier game of this match cannot be picked again — by either team.</p>
+        <div class="lock-count"><strong id="lockCount">0</strong><span>/ 173 champions</span></div>
+        <ul class="lock-list" id="lockList"></ul>
+      </aside>
 
-      <div class="panel">
-        <h2>Champion list</h2>
-        <div class="picker-head">
-          <input id="champSearch" type="search" placeholder="Search champion or role…" autocomplete="off" />
+      <section class="board">
+        <div class="turn" id="turnBanner"></div>
+        <div class="ban-row" id="banRowBlue"></div>
+        <div class="pick-grid">
+          <div class="side side-blue" id="sideBlue"></div>
+          <div class="side side-red" id="sideRed"></div>
         </div>
-        <div class="champ-grid" id="champGrid"></div>
-        <div class="hint" id="pickerHint">Choose a slot first. Greyed champions are already used in this series.</div>
-      </div>
+        <div class="ban-row" id="banRowRed"></div>
+        <div class="projection" id="projection"></div>
+      </section>
+
+      <aside class="panel pool-panel">
+        <div class="pool-head">
+          <h2>Champion pool <span class="muted" id="poolCount"></span></h2>
+          <input id="search" type="search" placeholder="Search champion… ( / )" autocomplete="off" />
+        </div>
+        <div class="role-filter" id="roleFilter"></div>
+        <div class="pool" id="pool"></div>
+        <div class="detail" id="detail"><p class="hint">Hover a champion to see how this opponent plays it, and how often it is already gone by game 3.</p></div>
+      </aside>
     </div>
   </section>
 
   <!-- SCOUT -->
-  <section data-view="scout" style="padding-top:18px; display:none">
-    <div class="grid two">
-      <div class="panel">
-        <h2>Opponent match history</h2>
-        <div class="body">
-          <p class="note" style="margin-top:0">Paste rows as <code>team,player,role,champion,result,side,date</code>. Result is W or L. Dates are optional.</p>
-          <textarea id="scoutInput" spellcheck="false"></textarea>
-          <div class="row" style="margin-top:10px">
-            <button class="btn primary" id="importBtn">Import rows</button>
-            <button class="btn" id="sampleBtn">Load sample series</button>
-            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
-              <input type="checkbox" id="onlyOpp" checked /> Opponent only (<span id="oppName">Team B</span>)
-            </label>
-          </div>
-          <p class="note" id="importMsg"></p>
-        </div>
-      </div>
-      <div class="panel">
-        <h2>What it says</h2>
-        <div class="body">
-          <div class="kpi" id="scoutKpi"></div>
-          <h3 style="font-size:12px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin:18px 0 6px">Ban priority</h3>
-          <table>
-            <thead><tr><th>Champion</th><th>Role</th><th class="num">Presence</th><th class="num">Win rate</th><th>Read</th></tr></thead>
-            <tbody id="banTable"><tr><td colspan="5" class="empty">No matches imported yet.</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    <div class="panel" style="margin-top:16px">
-      <h2>Player pools</h2>
-      <div class="body" style="padding:0">
-        <table>
-          <thead><tr><th>Player</th><th>Role</th><th>Champion pool (games · win rate)</th><th class="num">Games</th></tr></thead>
-          <tbody id="poolTable"><tr><td colspan="4" class="empty">No matches imported yet.</td></tr></tbody>
-        </table>
-      </div>
-    </div>
+  <section class="view" id="view-scout">
+    <div id="scout"></div>
   </section>
 
-  <!-- PLAN -->
-  <section data-view="plan" style="padding-top:18px; display:none">
-    <div class="grid two">
-      <div class="panel">
-        <h2>Series settings</h2>
-        <div class="body">
-          <div class="row">
-            <div><label class="field">Our team</label><input type="text" id="teamA" placeholder="Cloud9 Academy" /></div>
-            <div><label class="field">Opponent</label><input type="text" id="teamB" placeholder="Opponent" /></div>
-          </div>
-          <div class="row" style="margin-top:5px">
-            <div><label class="field">Format</label>
-              <select id="format"><option value="1">Bo1</option><option value="3" selected>Bo3</option><option value="5">Bo5</option></select>
-            </div>
-            <div><label class="field">Fearless draft</label>
-              <select id="fearless"><option value="on" selected>On (used champions locked)</option><option value="off">Off</option></select>
-            </div>
-            <div><label class="field">Our side, game 1</label>
-              <select id="startSide"><option value="blue" selected>Blue</option><option value="red">Red</option></select>
-            </div>
-          </div>
-          <label class="field">Win condition</label>
-          <select id="winCon">
-            <option value="early">Early tempo — snowball before 15</option>
-            <option value="mid" selected>Mid-game objective control — 15 to 25</option>
-            <option value="late">Scaling — survive to 30+</option>
-          </select>
-          <label class="field">Priority lane</label>
-          <select id="priority">
-            <option value="top">Top</option><option value="jgl" selected>Jungle</option>
-            <option value="mid">Mid</option><option value="bot">Bottom</option>
-          </select>
-          <p class="note">The plan below is generated from these choices and the opponent's first objective preference from scouting.</p>
-        </div>
-      </div>
-      <div class="panel">
-        <h2>Objective timeline</h2>
-        <div class="body" style="padding:0">
-          <table>
-            <thead><tr><th>Time</th><th>Objective</th><th>What we do</th></tr></thead>
-            <tbody id="planTable"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+  <!-- POOL & MODEL -->
+  <section class="view" id="view-pool">
+    <div id="poolView"></div>
   </section>
 
-  <!-- BRIEF -->
-  <section data-view="brief" style="padding-top:18px; display:none">
-    <div class="panel">
-      <div class="body brief" id="briefBody"></div>
-    </div>
-    <div class="row no-print" style="margin-top:12px">
-      <button class="btn primary" id="printBtn">Print / save as PDF</button>
-      <button class="btn" id="copyBtn">Copy as Markdown</button>
-      <span class="note" id="copyMsg"></span>
-    </div>
+  <!-- PREP -->
+  <section class="view" id="view-prep">
+    <div class="prep-actions"><button class="btn btn-primary" id="printPrep">Print / save as PDF</button></div>
+    <article class="prep" id="prep"></article>
   </section>
+</main>
 
-  <footer class="foot">
-    DraftRoom runs entirely in your browser; nothing is uploaded. Not endorsed by Riot Games. Champion names are used as text data only.
-  </footer>
-</div>
-<script src="app.js"></script>
+<footer class="foot">
+  <span>Data: Leaguepedia 2026 pro match records (CC BY-SA 3.0) · champion names from Riot Data Dragon.</span>
+  <span>DraftRoom is an independent, non-commercial coaching tool. Not affiliated with Riot Games or Cloud9.</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="src/app.js"></script>
 </body>
 </html>

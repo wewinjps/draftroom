@@ -1,0 +1,8 @@
+# raw API pulls (re-generate with data-pipeline/fetch_*.py)
+data/matches_2026.json
+data/opponents_2026.json
+data/champions_raw.json
+__pycache__/
+*.pyc
+.DS_Store
+verify/
