@@ -21,7 +21,7 @@ export function mountScout(root, store) {
     const { state } = store;
     const { ds } = state;
     const team = mode === 'opponent' ? state.opponent : state.ourTeam;
-    const t = state.teams[team];
+    const t = state.teams.get(team);
     if (!t) { box.innerHTML = '<p class="hint">Pick a team above.</p>'; return; }
     const n = t.games;
     const winRate = n ? t.wins / n : 0;

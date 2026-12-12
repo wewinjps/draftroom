@@ -7,7 +7,7 @@ export function mountPrep(root, store) {
 
   function render() {
     const { state } = store;
-    const t = state.teams[state.opponent];
+    const t = state.teams.get(state.opponent);
     if (!t) return;
     const n = t.games;
     const h2h = headToHead(state.teams, state.opponent, state.ourTeam);
