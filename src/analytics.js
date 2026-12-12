@@ -6,7 +6,7 @@ export function indexTeams(ledger) {
   const touch = (name) => {
     if (!teams.has(name)) {
       teams.set(name, {
-        name, games: 0, wins: 0, matches: new Set(), opponents: new Map(),
+        name, games: 0, wins: 0, matches: new Set(), opponents: new Map(), sides: { blue: 0, red: 0 },
         bansMade: new Map(), bansTaken: new Map(), picks: new Map(),
         byRole: new Map(), firstPick: new Map(), g1: new Map(), g3: new Map(),
         winsByPick: new Map(), gamesArr: [],
@@ -25,6 +25,7 @@ export function indexTeams(ledger) {
       const t = touch(me);
       t.games += 1;
       t.wins += won ? 1 : 0;
+      t.sides[side === 1 ? 'blue' : 'red'] += 1;
       t.matches.add(g.id.split('_').slice(0, -1).join('_'));
       if (!t.opponents.has(opp)) t.opponents.set(opp, { games: 0, wins: 0, losses: 0, last: '', picks: new Map(), bansAgainst: new Map() });
       const o = t.opponents.get(opp);
