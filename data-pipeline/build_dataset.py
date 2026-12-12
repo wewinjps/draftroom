@@ -145,8 +145,6 @@ def aggregate(games):
                 t["loses_to"][opp] += 1
             for b in my_bans:
                 t["bans_made"][b] += 1
-                if b not in [p["champion"] for p in my_picks]:
-                    champs[b]["bans"] += 0
             for b in their_bans:
                 t["bans_taken"][b] += 1
             for i, p in enumerate(my_picks):
@@ -167,8 +165,11 @@ def aggregate(games):
                 if p["role"]:
                     ch["by_role"][p["role"]]["picks"] += 1
                     ch["by_role"][p["role"]]["wins"] += int(won)
-            for b in my_bans + their_bans:
-                champs[b]["bans"] += 1
+
+    # 밴은 경기당 한 번만 센다(양 팀 관점에서 두 번 세지 않도록).
+    for g in games:
+        for b in g["t1_bans"] + g["t2_bans"]:
+            champs[b]["bans"] += 1
 
     def top(counter, n=12):
         total = sum(counter.values()) or 1
@@ -374,7 +375,7 @@ def main():
         champ_rows.append({
             "name": name, "known": name in names,
             "picks": c["picks"], "bans": c["bans"], "wins": c["wins"],
-            "pickRate": round(c["picks"] / len(games), 4), "banRate": round(c["bans"] / (2 * len(games)), 4),
+            "pickRate": round(c["picks"] / len(games), 4), "banRate": round(c["bans"] / len(games), 4),
             "winRate": c["win_rate"], "byRole": c["by_role"],
         })
     champ_rows.sort(key=lambda r: -(r["picks"] + r["bans"]))
