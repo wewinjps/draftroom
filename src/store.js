@@ -1,5 +1,6 @@
 // Series state: teams, series length, per-game draft log, Fearless locks.
 import { stepsFor, fearlessLocks } from './rules.js';
+import { indexTeams } from './analytics.js';
 
 export function createStore(loadDataset, loadLedger) {
   const listeners = new Set();
@@ -18,7 +19,7 @@ export function createStore(loadDataset, loadLedger) {
     const [ds, ledgerDoc] = await Promise.all([loadDataset(), loadLedger()]);
     state.ds = ds;
     state.ledger = ledgerDoc.games;
-    state.teams = ds.teams;
+    state.teams = indexTeams(state.ledger);   // Map-based profiles used by the scout/prep views
     state.champByName = new Map(ds.champions.map((c) => [c.name, c]));
     state.topMeta = new Set(ds.champions.slice()
       .sort((a, b) => b.picks - a.picks).slice(0, 20).map((c) => c.name));
