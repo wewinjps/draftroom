@@ -399,6 +399,7 @@ def main():
             "license": "Leaguepedia content is licensed CC BY-SA 3.0. See NOTICE.md.",
             "champion_list": "Riot Data Dragon 16.24.1 (names only — no Riot artwork is bundled)",
             "built_utc": __import__("time").strftime("%Y-%m-%dT%H:%M:%SZ", __import__("time").gmtime()),
+            "champion_count": len(names),
             "games": len(games),
             "teams": len(teams),
             "matches": len({g["match_id"] for g in games}),

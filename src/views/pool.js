@@ -47,7 +47,7 @@ export function mountPool(root, store) {
           <table><thead><tr><th>Game</th><th>Series reaching it</th><th>Champions locked</th></tr></thead><tbody>
             ${fierce.by_game.map((b) => `<tr><td>G${b.game}</td><td class="num">${b.series}</td><td class="num">${b.avg_locked.toFixed(1)}</td></tr>`).join('')}
           </tbody></table>
-          <p class="insight">By game 3 a coach is drafting from roughly <b>${173 - (fierce.by_game.find((b) => b.game === 3)?.avg_locked || 0)}</b> champions instead of 173 — the shrinking pool is the format, so the prep has to plan for it.</p>
+          <p class="insight">By game 3 a coach is drafting from roughly <b>${ds.meta.champion_count - (fierce.by_game.find((b) => b.game === 3)?.avg_locked || 0)}</b> champions instead of ${ds.meta.champion_count} — the shrinking pool is the format, so the prep has to plan for it.</p>
           <h3 style="margin-top:14px">Dataset</h3>
           <table><tbody>
             <tr><td>Games</td><td class="num">${fc.games}</td></tr>

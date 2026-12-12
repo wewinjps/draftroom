@@ -91,7 +91,7 @@ export function createStore(loadDataset, loadLedger) {
   function set(key, value) {
     if (key === 'bestOf') {
       state.bestOf = Number(value);
-      state.games = state.games.slice(0, state.bestOf - 1);
+      state.games = state.games.slice(0, state.bestOf);
       state.gameIndex = Math.min(state.gameIndex, state.bestOf - 1);
       state.log = [];
     } else if (key === 'ourTeam') {

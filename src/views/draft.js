@@ -16,7 +16,7 @@ export function mountDraft(root, store) {
     strip: q('#seriesStrip'), turn: q('#turnBanner'),
     banBlue: q('#banRowBlue'), banRed: q('#banRowRed'),
     sideBlue: q('#sideBlue'), sideRed: q('#sideRed'),
-    projection: q('#projection'), lockCount: q('#lockCount'), lockList: q('#lockList'),
+    projection: q('#projection'), lockCount: q('#lockCount'), lockTotal: q('#lockTotal'), lockList: q('#lockList'),
     pool: q('#pool'), poolCount: q('#poolCount'), detail: q('#detail'),
     search: q('#search'), roleFilter: q('#roleFilter'),
   };
@@ -120,7 +120,9 @@ export function mountDraft(root, store) {
       const li = el('li', '', `${champ} <span class="g">G${game}</span>`);
       refs.lockList.appendChild(li);
     }
-    refs.poolCount.textContent = `${173 - locks.size} left of 173`;
+    const total = store.state.ds.meta.champion_count;
+    refs.lockTotal.textContent = `/ ${total} champions`;
+    refs.poolCount.textContent = `${total - locks.size} left of ${total}`;
   }
 
   function renderPool() {
@@ -187,7 +189,7 @@ export function mountDraft(root, store) {
         <dt>Banned vs them</dt><dd>${info.bannedAgainstThem} (${pct(info.bannedAgainstThemRate)})</dd>
         <dt>They ban it</dt><dd>${info.theyBanIt} (${pct(info.theyBanRate)})</dd>
         <dt>Role split</dt><dd>${roleTxt}</dd>
-        <dt>Champion WR</dt><dd>${championWinRate(state.ds, champ).rate.toFixed(3)}</dd>
+        <dt>Smoothed WR (model)</dt><dd>${championWinRate(state.ds, champ).rate.toFixed(3)}</dd>
       </dl>`;
   }
 

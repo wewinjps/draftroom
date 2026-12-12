@@ -112,7 +112,7 @@ export function insights(ds, teams, ourTeam, opponent) {
   const banTarget = theirBans.find((b) => (t.bansTaken.get(b.name) || 0) < b.count);
   if (banTarget) {
     out.push({
-      text: `They open the ban phase on <b>${banTarget.name}</b> — ${banTarget.count} of ${n} games (${pct(banTarget.count / n)}).`,
+      text: `Their most-used ban is <b>${banTarget.name}</b> — ${banTarget.count} of ${n} games (${pct(banTarget.count / n)}).`,
       weight: 'ban',
     });
   }
@@ -152,7 +152,7 @@ export function insights(ds, teams, ourTeam, opponent) {
     const role = roleKeys.map((r) => ({ r, n: [...t.byRole.get(r).values()].reduce((a, b) => a + b, 0) }))
       .sort((a, b) => b.n - a.n)[0];
     const star = top(t.byRole.get(role.r), 1)[0];
-    if (star) out.push({ text: `Their ${role.r} slot has the deepest pool: <b>${star.name}</b> leads with ${star.count} picks.`, weight: 'role' });
+    if (star) out.push({ text: `Their busiest slot is ${role.r}: <b>${star.name}</b> leads it with ${star.count} picks (${role.n} picks in the role overall).`, weight: 'role' });
   }
   return out;
 }

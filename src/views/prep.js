@@ -25,7 +25,7 @@ export function mountPrep(root, store) {
 
     box.innerHTML = `
       <h1>${state.ourTeam} vs ${state.opponent} — draft prep</h1>
-      <p class="sub">Best of ${state.bestOf} · Fearless Draft · sample ${n} games (${t.matches} matches) from 2026 pro play · generated ${new Date().toISOString().slice(0, 10)}</p>
+      <p class="sub">Best of ${state.bestOf} · Fearless Draft · sample ${n} games (${t.matches.size} matches) from 2026 pro play · generated ${new Date().toISOString().slice(0, 10)}</p>
 
       <h2>1. Opponent snapshot</h2>
       <table><tbody>
