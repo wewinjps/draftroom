@@ -1,53 +1,58 @@
-// Win-projection model — mirrors data-pipeline/build_dataset.py exactly.
-// Logistic regression on four features; coefficients and normalisation come from the dataset
-// file, so the browser never retrains and always shows the same numbers the pipeline reported.
+// Projection — two separate things, kept separate on purpose.
+//
+// 1) BASELINE: a logistic regression on team season win rate only. That is the part that
+//    actually predicts results in our 738-game sample (AUC 0.738, 5-fold CV grouped by match).
+// 2) DRAFT EDGES: descriptive numbers computed from the live draft (meta-pick share, role-slot
+//    champion strength). We tested these as predictors too — they did not beat a coin flip
+//    (AUC 0.45), so they are never shown as a probability. See dataset.model.diagnostics.
 
 const sigmoid = (z) => 1 / (1 + Math.exp(-z));
 
-export function championWinRate(ds, name) {
-  const c = ds.champByName.get(name);
-  if (!c) return 0.5;
-  return (c.wins + 0.5) / (c.picks + 1.0); // same Laplace smoothing as the pipeline
-}
-
-export function buildFeatures(ds, ourPicks, theirPicks, ourTeam, themTeam) {
-  const ours = ourPicks.filter(Boolean).map((p) => p.champion);
-  const theirs = theirPicks.filter(Boolean).map((p) => p.champion);
-  const strength = avg(ours.map((c) => championWinRate(ds, c))) - avg(theirs.map((c) => championWinRate(ds, c)));
-  const meta = share(ours, (c) => ds.topMeta.has(c)) - share(theirs, (c) => ds.topMeta.has(c));
+export function teamBaseline(ds, ourTeam, themTeam) {
+  const m = ds.model;
+  const w = m.weights;
+  const [mean, std] = [m.normalization.mean[0], m.normalization.std[0] || 1];
   const tw1 = ds.teams[ourTeam]?.winRate ?? 0.5;
   const tw2 = ds.teams[themTeam]?.winRate ?? 0.5;
-  return [1, strength || 0, meta || 0, tw1 - tw2];
+  const raw = tw1 - tw2;
+  const xn = (raw - mean) / std;
+  const z = w[0] + w[1] * xn;
+  return { probability: sigmoid(z), raw, ours: tw1, theirs: tw2, z };
 }
 
-const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
-const share = (a, f) => (a.length ? a.filter(f).length / a.length : 0);
+export function championWinRate(ds, name, role) {
+  const c = ds.champByName.get(name);
+  if (!c) return { rate: 0.5, n: 0 };
+  if (role && c.byRole?.[role]?.picks >= 3) return { rate: c.byRole[role].winRate, n: c.byRole[role].picks };
+  if (!c.picks) return { rate: 0.5, n: 0 };
+  return { rate: (c.wins + 0.5) / (c.picks + 1), n: c.picks };
+}
 
-export function project(ds, features) {
-  const m = ds.model;
-  const [w, mean, std] = [m.weights, m.normalization.mean, m.normalization.std];
-  const xn = features.map((x, i) => (i === 0 ? x : (x - mean[i - 1]) / (std[i - 1] || 1)));
-  const parts = xn.map((x, i) => w[i] * x);
-  const z = parts.reduce((a, b) => a + b, 0);
-  const p = sigmoid(z);
+const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+
+export function draftEdges(ds, ourPicks, theirPicks) {
+  const ours = ourPicks.filter(Boolean).map((p) => p.champion);
+  const theirs = theirPicks.filter(Boolean).map((p) => p.champion);
+  const meta = (list) => (list.length ? list.filter((c) => ds.topMeta.has(c)).length / list.length : null);
+  const wr = (list) => avg(list.map((c) => championWinRate(ds, c).rate));
   return {
-    probability: p,
-    contributions: [
-      { key: 'champion_strength_diff', value: parts[1] },
-      { key: 'meta_pick_diff', value: parts[2] },
-      { key: 'team_winrate_diff', value: parts[3] },
-    ],
-    features,
-    z,
+    metaOurs: meta(ours),
+    metaTheirs: meta(theirs),
+    wrOurs: wr(ours),
+    wrTheirs: wr(theirs),
+    nOurs: ours.length,
+    nTheirs: theirs.length,
   };
 }
 
-/** Probability change if one more champion were added on our side (for "what does this pick buy us"). */
-export function marginal(ds, features, slot) {
-  const before = project(ds, features).probability;
-  const f2 = features.slice();
-  f2[1] += slot.strength;
-  f2[2] += slot.meta;
-  const after = project(ds, f2).probability;
-  return after - before;
+export function contestedPick(ds, ourTeam, themTeam) {
+  // Champions both teams actually pick: the real contested pool for this match-up.
+  const a = new Map((ds.teams[ourTeam]?.picks || []).map((p) => [p.name, p.count]));
+  const b = new Map((ds.teams[themTeam]?.picks || []).map((p) => [p.name, p.count]));
+  return [...a.entries()]
+    .filter(([name]) => (b.get(name) || 0) >= 3)
+    .map(([name, count]) => ({ name, ours: count, theirs: b.get(name) }))
+    .sort((x, y) => (y.ours / (ds.teams[ourTeam].games)) + (y.theirs / ds.teams[themTeam].games)
+      - ((x.ours / ds.teams[ourTeam].games) + (x.theirs / ds.teams[themTeam].games)))
+    .slice(0, 6);
 }
