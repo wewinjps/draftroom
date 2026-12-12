@@ -12,8 +12,8 @@ export function teamBaseline(ds, ourTeam, themTeam) {
   const m = ds.model;
   const w = m.weights;
   const [mean, std] = [m.normalization.mean[0], m.normalization.std[0] || 1];
-  const tw1 = ds.teams[ourTeam]?.winRate ?? 0.5;
-  const tw2 = ds.teams[themTeam]?.winRate ?? 0.5;
+  const tw1 = ds.teams[ourTeam]?.win_rate ?? 0.5;
+  const tw2 = ds.teams[themTeam]?.win_rate ?? 0.5;
   const raw = tw1 - tw2;
   const xn = (raw - mean) / std;
   const z = w[0] + w[1] * xn;
