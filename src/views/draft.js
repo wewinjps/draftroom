@@ -108,7 +108,6 @@ export function mountDraft(root, store) {
   }
 
   function renderLocks() {
-    const { ds } = store.state;
     const locks = store.locks();
     refs.lockCount.textContent = locks.size;
     refs.lockList.innerHTML = '';
@@ -122,7 +121,6 @@ export function mountDraft(root, store) {
       refs.lockList.appendChild(li);
     }
     refs.poolCount.textContent = `${173 - locks.size} left of 173`;
-    void ds;
   }
 
   function renderPool() {
@@ -136,7 +134,7 @@ export function mountDraft(root, store) {
       .filter((c) => !term || c.name.toLowerCase().includes(term))
       .slice(0, 260);
     refs.pool.innerHTML = '';
-    const oppGames = state.teams[state.opponent]?.games || 0;
+    const oppGames = state.ds.teams[state.opponent]?.games || 0;
     for (const c of list) {
       const isLocked = locks.has(c.name);
       const isTaken = !isLocked && taken.has(c.name);
@@ -157,13 +155,12 @@ export function mountDraft(root, store) {
       b.addEventListener('focus', () => showDetail(c.name));
       refs.pool.appendChild(b);
     }
-    void oppGames;
   }
 
   const picksCache = new WeakMap();
-  function picksOfTeam(store, team) {
+  function picksOfTeam(state, team) {
     // team pick counts straight from the dataset aggregates
-    const ds = store.state.ds;
+    const ds = state.ds;
     const key = team;
     if (!picksCache.has(ds)) picksCache.set(ds, new Map());
     const byTeam = picksCache.get(ds);
