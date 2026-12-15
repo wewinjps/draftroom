@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "DraftRoom — Fearless draft war room",
+  "short_name": "DraftRoom",
+  "description": "A Fearless-draft command center for League of Legends coaches: run the series, track the shrinking champion pool, and scout the opponent from real 2026 pro match data.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#080b11",
+  "theme_color": "#080b11",
+  "categories": ["sports", "productivity"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icons/icon-192.png?v=20261215a", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png?v=20261215a", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png?v=20261215a", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
